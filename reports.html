@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src 'self' https://cdnjs.cloudflare.com; connect-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Relatórios - Lojas de Conveniência</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <div class="logo-container">
+                    <svg class="logo-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+                            </linearGradient>
+                            <linearGradient id="cartGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#4ade80;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#22c55e;stop-opacity:1" />
+                            </linearGradient>
+                        </defs>
+                        <circle cx="100" cy="100" r="95" fill="url(#logoGradient)" opacity="0.1" />
+                        <g class="cart-icon">
+                            <path d="M 60 80 L 65 80 L 75 120 L 130 120 L 140 90 L 70 90" stroke="url(#cartGradient)"
+                                stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                            <circle cx="85" cy="135" r="7" fill="url(#cartGradient)" />
+                            <circle cx="120" cy="135" r="7" fill="url(#cartGradient)" />
+                            <line x1="80" y1="95" x2="78" y2="115" stroke="url(#cartGradient)" stroke-width="4"
+                                stroke-linecap="round" />
+                            <line x1="95" y1="95" x2="93" y2="115" stroke="url(#cartGradient)" stroke-width="4"
+                                stroke-linecap="round" />
+                            <line x1="110" y1="95" x2="108" y2="115" stroke="url(#cartGradient)" stroke-width="4"
+                                stroke-linecap="round" />
+                        </g>
+                        <text x="100" y="70" font-family="Arial, sans-serif" font-size="45" font-weight="bold"
+                            fill="url(#logoGradient)" text-anchor="middle">C</text>
+                    </svg>
+                </div>
+                <div class="header-text">
+                    <h1>Relatórios Gerenciais</h1>
+                    <p>Análises e indicadores do seu negócio</p>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <!-- Filtros e Ações Gerais -->
+            <section class="report-actions">
+                <div class="action-buttons">
+                    <button id="printAllReportsBtn" class="btn btn-success">
+                        <span>📄</span> Imprimir Todos Relatórios (PDF)
+                    </button>
+                    <button id="exportDataBtn" class="btn btn-info">
+                        <span>💾</span> Exportar Dados
+                    </button>
+                </div>
+            </section>
+
+            <!-- Relatório de Estoque -->
+            <section class="report-section">
+                <div class="section-header">
+                    <h2>📦 Relatório de Estoque</h2>
+                    <div class="filter-group">
+                        <label for="stockDateFilter">Data:</label>
+                        <input type="date" id="stockDateFilter" />
+                        <label for="stockPeriodFilter">ou Período:</label>
+                        <input type="date" id="stockStartDate" />
+                        <span>até</span>
+                        <input type="date" id="stockEndDate" />
+                        <button id="filterStockBtn" class="btn btn-primary">
+                            <span>🔍</span> Filtrar
+                        </button>
+                        <button id="printStockBtn" class="btn btn-success">
+                            <span>📄</span> Imprimir PDF
+                        </button>
+                    </div>
+                </div>
+
+                <div class="stats-cards">
+                    <div class="stat-card">
+                        <div class="stat-icon">📊</div>
+                        <div class="stat-info">
+                            <h3>Total de Produtos</h3>
+                            <p id="totalProducts">0</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📦</div>
+                        <div class="stat-info">
+                            <h3>Itens em Estoque</h3>
+                            <p id="totalStockItems">0</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">💰</div>
+                        <div class="stat-info">
+                            <h3>Valor Total</h3>
+                            <p id="totalStockValue">R$ 0,00</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">⚠️</div>
+                        <div class="stat-info">
+                            <h3>Estoque Baixo</h3>
+                            <p id="lowStockCount">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table id="stockReportTable">
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Produto</th>
+                                <th>Categoria</th>
+                                <th>Quantidade</th>
+                                <th>Preço Unitário</th>
+                                <th>Valor Total</th>
+                                <th>Validade</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <!-- Gráfico de Estoque por Categoria -->
+                <div class="chart-container">
+                    <h3>Estoque por Categoria</h3>
+                    <canvas id="stockByCategoryChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Produtos Próximos ao Vencimento -->
+            <section class="report-section">
+                <div class="section-header">
+                    <h2>⚠️ Produtos Próximos ao Vencimento</h2>
+                    <div class="filter-group">
+                        <label for="expiryDaysFilter">Dias:</label>
+                        <select id="expiryDaysFilter">
+                            <option value="7">7 dias</option>
+                            <option value="15">15 dias</option>
+                            <option value="30" selected>30 dias</option>
+                            <option value="60">60 dias</option>
+                        </select>
+                        <button id="filterExpiryBtn" class="btn btn-primary">
+                            <span>🔍</span> Filtrar
+                        </button>
+                        <button id="printExpiryBtn" class="btn btn-success">
+                            <span>📄</span> Imprimir PDF
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table id="expiringProductsTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Produto</th>
+                                <th>Estoque</th>
+                                <th>Data Vencimento</th>
+                                <th>Dias Restantes</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Produtos Mais Vendidos -->
+            <section class="report-section">
+                <div class="section-header">
+                    <h2>🏆 Produtos Mais Vendidos</h2>
+                    <div class="filter-group">
+                        <label for="periodFilter">Período:</label>
+                        <select id="periodFilter">
+                            <option value="today">Hoje</option>
+                            <option value="week">Esta Semana</option>
+                            <option value="month" selected>Este Mês</option>
+                            <option value="custom">Personalizado</option>
+                        </select>
+                        <div id="customDateRange" class="hidden">
+                            <input type="date" id="startDate" />
+                            <input type="date" id="endDate" />
+                        </div>
+                        <button id="filterSalesBtn" class="btn btn-primary">
+                            <span>🔍</span> Filtrar
+                        </button>
+                        <button id="printSalesBtn" class="btn btn-success">
+                            <span>📄</span> Imprimir PDF
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table id="topSellingTable">
+                        <thead>
+                            <tr>
+                                <th>Posição</th>
+                                <th>Produto</th>
+                                <th>Qtd. Vendida</th>
+                                <th>Receita Total</th>
+                                <th>Nº Vendas</th>
+                                <th>Ticket Médio</th>
+                            </tr>
+                        </thead>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Gráfico de Produtos Mais Vendidos -->
+                <div class="chart-container">
+                    <h3>Top 10 Produtos Mais Vendidos</h3>
+                    <canvas id="topSellingChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Relatório de Vendas por Período -->
+            <section class="report-section">
+                <div class="section-header">
+                    <h2>💵 Relatório de Vendas</h2>
+                    <div class="filter-group">
+                        <label for="salesPeriodStart">Período:</label>
+                        <input type="date" id="salesPeriodStart" />
+                        <span>até</span>
+                        <input type="date" id="salesPeriodEnd" />
+                        <button id="filterSalesPeriodBtn" class="btn btn-primary">
+                            <span>🔍</span> Filtrar
+                        </button>
+                        <button id="printSalesPeriodBtn" class="btn btn-success">
+                            <span>📄</span> Imprimir PDF
+                        </button>
+                    </div>
+                </div>
+
+                <div class="stats-cards">
+                    <div class="stat-card">
+                        <div class="stat-icon">💰</div>
+                        <div class="stat-info">
+                            <h3>Receita Total</h3>
+                            <p id="totalRevenue">R$ 0,00</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">🛒</div>
+                        <div class="stat-info">
+                            <h3>Total de Vendas</h3>
+                            <p id="totalSalesCount">0</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📊</div>
+                        <div class="stat-info">
+                            <h3>Ticket Médio</h3>
+                            <p id="averageTicket">R$ 0,00</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📦</div>
+                        <div class="stat-info">
+                            <h3>Itens Vendidos</h3>
+                            <p id="totalItemsSold">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gráfico de Vendas por Dia -->
+                <div class="chart-container">
+                    <h3>Vendas por Dia</h3>
+                    <canvas id="salesByDayChart"></canvas>
+                </div>
+
+                <!-- Gráfico de Vendas por Forma de Pagamento -->
+                <div class="chart-container">
+                    <h3>Vendas por Forma de Pagamento</h3>
+                    <canvas id="paymentMethodChart"></canvas>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <script src="reports.js"></script>
+</body>
+
+</html>

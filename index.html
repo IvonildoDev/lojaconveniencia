@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src 'self' https://cdnjs.cloudflare.com; connect-src 'self' https://cdnjs.cloudflare.com" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard - Lojas de Conveniência</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <div class="logo-container">
+                    <svg class="logo-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Círculo de fundo com gradiente -->
+                        <defs>
+                            <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+                            </linearGradient>
+                            <linearGradient id="cartGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#4ade80;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#22c55e;stop-opacity:1" />
+                            </linearGradient>
+                        </defs>
+
+                        <!-- Círculo de fundo -->
+                        <circle cx="100" cy="100" r="95" fill="url(#logoGradient)" opacity="0.1" />
+
+                        <!-- Carrinho de compras moderno -->
+                        <g class="cart-icon">
+                            <!-- Corpo do carrinho -->
+                            <path d="M 60 80 L 65 80 L 75 120 L 130 120 L 140 90 L 70 90" stroke="url(#cartGradient)"
+                                stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+
+                            <!-- Rodas -->
+                            <circle cx="85" cy="135" r="7" fill="url(#cartGradient)" />
+                            <circle cx="120" cy="135" r="7" fill="url(#cartGradient)" />
+
+                            <!-- Detalhes do carrinho -->
+                            <line x1="80" y1="95" x2="78" y2="115" stroke="url(#cartGradient)" stroke-width="4"
+                                stroke-linecap="round" />
+                            <line x1="95" y1="95" x2="93" y2="115" stroke="url(#cartGradient)" stroke-width="4"
+                                stroke-linecap="round" />
+                            <line x1="110" y1="95" x2="108" y2="115" stroke="url(#cartGradient)" stroke-width="4"
+                                stroke-linecap="round" />
+                        </g>
+
+                        <!-- Letra C estilizada -->
+                        <text x="100" y="70" font-family="Arial, sans-serif" font-size="45" font-weight="bold"
+                            fill="url(#logoGradient)" text-anchor="middle">C</text>
+                    </svg>
+                </div>
+                <div class="header-text">
+                    <h1>Lojas de Conveniência</h1>
+                    <p>Sistema completo de gestão para sua loja</p>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content dashboard">
+            <div class="dashboard-container">
+                <div class="dashboard-header">
+                    <h1 class="dashboard-title"><i class="fas fa-home"></i> Painel </h1>
+                    <p class="dashboard-subtitle">Bem-vindo ao sistema de gestão! Escolha uma opção abaixo para começar.
+                    </p>
+                </div>
+
+                <div class="menu-cards-grid">
+                    <div class="menu-card" data-action="customers">
+                        <div class="menu-card-content">
+                            <div class="menu-card-icon"><i class="fas fa-users"></i></div>
+                            <h2 class="menu-card-title">Clientes</h2>
+                            <p class="menu-card-description">Cadastre e gerencie seus clientes</p>
+                        </div>
+                        <div class="menu-card-footer">
+                            <span class="menu-card-action">Acessar →</span>
+                        </div>
+                    </div>
+
+                    <div class="menu-card" data-action="products">
+                        <div class="menu-card-content">
+                            <div class="menu-card-icon"><i class="fas fa-box"></i></div>
+                            <h2 class="menu-card-title">Produtos</h2>
+                            <p class="menu-card-description">Gerencie seu estoque e preços</p>
+                        </div>
+                        <div class="menu-card-footer">
+                            <span class="menu-card-action">Acessar →</span>
+                        </div>
+                    </div>
+
+                    <div class="menu-card" data-action="sales">
+                        <div class="menu-card-content">
+                            <div class="menu-card-icon"><i class="fas fa-cash-register"></i></div>
+                            <h2 class="menu-card-title">Vendas</h2>
+                            <p class="menu-card-description">Realize vendas e acompanhe o histórico</p>
+                        </div>
+                        <div class="menu-card-footer">
+                            <span class="menu-card-action">Acessar →</span>
+                        </div>
+                    </div>
+
+                    <div class="menu-card" data-action="reports">
+                        <div class="menu-card-content">
+                            <div class="menu-card-icon"><i class="fas fa-chart-line"></i></div>
+                            <h2 class="menu-card-title">Relatórios</h2>
+                            <p class="menu-card-description">Análises e relatórios gerenciais</p>
+                        </div>
+                        <div class="menu-card-footer">
+                            <span class="menu-card-action">Acessar →</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="dashboard.js"></script>
+</body>
+
+</html>

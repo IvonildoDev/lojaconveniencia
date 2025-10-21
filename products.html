@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src 'self' https://cdnjs.cloudflare.com; connect-src 'self' https://cdnjs.cloudflare.com" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cadastro de Produtos - Lojas de Conveniência</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <div class="logo-container">
+                    <svg class="logo-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+                            </linearGradient>
+                            <linearGradient id="cartGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#4ade80;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#22c55e;stop-opacity:1" />
+                            </linearGradient>
+                        </defs>
+                        <circle cx="100" cy="100" r="95" fill="url(#logoGradient)" opacity="0.1" />
+                        <g class="cart-icon">
+                            <path d="M 60 80 L 65 80 L 75 120 L 130 120 L 140 90 L 70 90" stroke="url(#cartGradient)"
+                                stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                            <circle cx="85" cy="135" r="7" fill="url(#cartGradient)" />
+                            <circle cx="120" cy="135" r="7" fill="url(#cartGradient)" />
+                            <line x1="80" y1="95" x2="78" y2="115" stroke="url(#cartGradient)" stroke-width="4"
+                                stroke-linecap="round" />
+                            <line x1="95" y1="95" x2="93" y2="115" stroke="url(#cartGradient)" stroke-width="4"
+                                stroke-linecap="round" />
+                            <line x1="110" y1="95" x2="108" y2="115" stroke="url(#cartGradient)" stroke-width="4"
+                                stroke-linecap="round" />
+                        </g>
+                        <text x="100" y="70" font-family="Arial, sans-serif" font-size="45" font-weight="bold"
+                            fill="url(#logoGradient)" text-anchor="middle">C</text>
+                    </svg>
+                </div>
+                <div class="header-text">
+                    <h1>Cadastro de Produtos</h1>
+                    <p>Gerencie o estoque e preços dos produtos</p>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="content-header">
+                <button id="toggleProductForm" class="btn btn-primary">
+                    <span>➕</span> Novo Produto
+                </button>
+            </div>
+
+            <div class="form-container hidden" id="productFormContainer">
+                <div id="scannerStatus" class="scanner-status">
+                    <span class="scanner-icon">📷</span>
+                    <span class="scanner-text">Leitor óptico pronto - Escaneie o código de barras</span>
+                </div>
+                <form id="productForm">
+                    <div class="form-group">
+                        <label for="productBarcode">Código de Barras:</label>
+                        <div class="barcode-input-group">
+                            <input type="text" id="productBarcode"
+                                placeholder="Escaneie com o leitor ou digite manualmente" maxlength="13">
+                            <button type="button" id="generateBarcodeBtn" class="btn btn-secondary">
+                                <span>🔢</span> Gerar Código
+                            </button>
+                        </div>
+                        <div id="barcodeDisplay" class="barcode-display"></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="productName">Nome do Produto:</label>
+                        <input type="text" id="productName" placeholder="Digite o nome do produto" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="productDescription">Descrição:</label>
+                        <textarea id="productDescription" placeholder="Descrição detalhada do produto"
+                            rows="3"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group form-group-flex-2">
+                            <label for="productPrice">Preço (R$):</label>
+                            <input type="number" id="productPrice" step="0.01" placeholder="0.00" required>
+                        </div>
+                        <div class="form-group form-group-flex-1">
+                            <label for="productUnit">Unidade:</label>
+                            <select id="productUnit" required>
+                                <option value="un">Unidade</option>
+                                <option value="kg">Kg</option>
+                                <option value="l">Litro</option>
+                                <option value="pct">Pacote</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="productStock">Estoque:</label>
+                        <input type="number" id="productStock" placeholder="Quantidade em estoque" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="productExpiryDate">Data de Vencimento:</label>
+                        <input type="date" id="productExpiryDate" placeholder="Data de vencimento (opcional)">
+                    </div>
+                    <input type="hidden" id="productId">
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <span id="submitIcon">📦</span> <span id="submitText">Salvar Produto</span>
+                        </button>
+                        <button type="button" id="cancelProductForm" class="btn btn-secondary">
+                            <span>❌</span> Cancelar
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="table-container">
+                <h3>📋 Lista de Produtos</h3>
+                <table id="productsTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Código</th>
+                            <th>Nome</th>
+                            <th>Descrição</th>
+                            <th>Preço</th>
+                            <th>Unidade</th>
+                            <th>Estoque</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="renderer.js"></script>
+</body>
+
+</html>
