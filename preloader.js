@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     openProductsWindow: () => ipcRenderer.invoke('open-products-window'),
     openSalesWindow: () => ipcRenderer.invoke('open-sales-window'),
     openReportsWindow: () => ipcRenderer.invoke('open-reports-window'),
+    openAboutWindow: () => ipcRenderer.invoke('open-about-window'),
 
     // Report operations
     getExpiringProducts: (days) => ipcRenderer.invoke('get-expiring-products', days),

@@ -2,6 +2,22 @@
 let saleItems = []; // Array para armazenar itens da venda
 let allProducts = []; // Cache de produtos
 
+// Função global para buscar código de barras manualmente
+window.searchBarcode = function () {
+    const barcodeInput = document.getElementById('barcodeScanner');
+    const barcode = barcodeInput.value.trim();
+
+    console.log('Busca manual acionada. Código:', barcode);
+
+    if (barcode) {
+        addProductByBarcode(barcode);
+        barcodeInput.value = '';
+        barcodeInput.focus();
+    } else {
+        showMessage('Digite um código de barras', 'error');
+    }
+}
+
 // Inicializar PDV
 async function initPDV() {
     // Carregar customers se a função existir (do renderer.js)
@@ -51,6 +67,8 @@ function setupPDVListeners() {
 
                 const barcode = scannerBuffer.length >= 8 ? scannerBuffer : barcodeInput.value.trim();
 
+                console.log('Enter pressionado. Scanner buffer:', scannerBuffer, 'Input value:', barcodeInput.value, 'Usando:', barcode);
+
                 if (barcode) {
                     addProductByBarcode(barcode);
                     barcodeInput.value = '';
@@ -60,17 +78,71 @@ function setupPDVListeners() {
             }
         });
 
-        // Manual input
-        barcodeInput.addEventListener('change', () => {
+        // Manual input (quando sai do campo)
+        barcodeInput.addEventListener('blur', () => {
             const barcode = barcodeInput.value.trim();
             if (barcode) {
+                console.log('Blur event - processando código:', barcode);
                 addProductByBarcode(barcode);
                 barcodeInput.value = '';
             }
         });
 
-        // Focus on load
-        barcodeInput.focus();
+        // Permitir busca com botão ou clique
+        barcodeInput.addEventListener('keyup', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const barcode = barcodeInput.value.trim();
+                if (barcode) {
+                    console.log('KeyUp Enter - processando código:', barcode);
+                    addProductByBarcode(barcode);
+                    barcodeInput.value = '';
+                }
+            }
+        });
+
+        // Focus automático quando a página carregar
+        setTimeout(() => {
+            barcodeInput.focus();
+        }, 100);
+    }
+
+    // Busca de Produto por Nome
+    const productSearchInput = document.getElementById('productSearch');
+    const suggestionsDiv = document.getElementById('productSuggestions');
+
+    if (productSearchInput && suggestionsDiv) {
+        let searchTimeout;
+
+        productSearchInput.addEventListener('input', (e) => {
+            clearTimeout(searchTimeout);
+            const searchTerm = e.target.value.trim().toLowerCase();
+
+            if (searchTerm.length < 2) {
+                suggestionsDiv.classList.remove('active');
+                suggestionsDiv.innerHTML = '';
+                return;
+            }
+
+            searchTimeout = setTimeout(() => {
+                searchProducts(searchTerm, suggestionsDiv);
+            }, 300); // Delay de 300ms para evitar muitas buscas
+        });
+
+        // Fechar sugestões ao clicar fora
+        document.addEventListener('click', (e) => {
+            if (!productSearchInput.contains(e.target) && !suggestionsDiv.contains(e.target)) {
+                suggestionsDiv.classList.remove('active');
+            }
+        });
+
+        // Limpar ao pressionar ESC
+        productSearchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                suggestionsDiv.classList.remove('active');
+                productSearchInput.value = '';
+            }
+        });
     }
 
     // Finalizar Venda
@@ -86,13 +158,98 @@ function setupPDVListeners() {
     }
 }
 
-// Adicionar produto por código de barras
-async function addProductByBarcode(barcode) {
-    const product = allProducts.find(p => p.barcode === barcode);
+// Buscar produtos por nome
+function searchProducts(searchTerm, suggestionsDiv) {
+    const filteredProducts = allProducts.filter(p =>
+        p.name.toLowerCase().includes(searchTerm)
+    ).slice(0, 10); // Limitar a 10 resultados
+
+    if (filteredProducts.length === 0) {
+        suggestionsDiv.innerHTML = '<div class="no-suggestions">Nenhum produto encontrado</div>';
+        suggestionsDiv.classList.add('active');
+        return;
+    }
+
+    suggestionsDiv.innerHTML = filteredProducts.map(product => {
+        const stockStatus = product.stock > 0 ? `${product.stock} em estoque` : 'SEM ESTOQUE';
+        const stockClass = product.stock > 0 ? 'suggestion-stock' : 'suggestion-stock';
+
+        return `
+            <div class="suggestion-item" data-product-id="${product.id}">
+                <div>
+                    <div class="suggestion-name">${product.name}</div>
+                    <div class="suggestion-info">
+                        <span class="${stockClass}">${stockStatus}</span>
+                        <span>Cód: ${product.barcode || 'N/A'}</span>
+                    </div>
+                </div>
+                <div class="suggestion-price">${formatCurrency(product.price)}</div>
+            </div>
+        `;
+    }).join('');
+
+    suggestionsDiv.classList.add('active');
+
+    // Adicionar event listeners aos itens de sugestão
+    const suggestionItems = suggestionsDiv.querySelectorAll('.suggestion-item');
+    suggestionItems.forEach(item => {
+        item.addEventListener('click', function () {
+            const productId = parseInt(this.getAttribute('data-product-id'));
+            selectProductFromSearch(productId);
+        });
+    });
+}
+
+// Selecionar produto da busca
+function selectProductFromSearch(productId) {
+    const product = allProducts.find(p => p.id === productId);
 
     if (!product) {
-        showMessage('Produto não encontrado com código: ' + barcode, 'error');
+        showMessage('Produto não encontrado', 'error');
+        return;
+    }
+
+    if (product.stock <= 0) {
+        showMessage(`Produto "${product.name}" sem estoque disponível`, 'error');
+        return;
+    }
+
+    // Adicionar produto ao carrinho
+    addItemToSale(product);
+    updateScannerStatus(`✅ ${product.name} adicionado!`, 'success');
+
+    // Limpar campo de busca e fechar sugestões
+    const productSearchInput = document.getElementById('productSearch');
+    const suggestionsDiv = document.getElementById('productSuggestions');
+
+    if (productSearchInput) productSearchInput.value = '';
+    if (suggestionsDiv) {
+        suggestionsDiv.classList.remove('active');
+        suggestionsDiv.innerHTML = '';
+    }
+
+    // Focar no campo de código de barras
+    const barcodeInput = document.getElementById('barcodeScanner');
+    if (barcodeInput) barcodeInput.focus();
+}
+
+// Adicionar produto por código de barras
+async function addProductByBarcode(barcode) {
+    // Limpar e normalizar o código de barras
+    const normalizedBarcode = String(barcode).trim();
+
+    console.log('Procurando produto com código:', normalizedBarcode);
+    console.log('Produtos disponíveis:', allProducts.map(p => ({ id: p.id, name: p.name, barcode: p.barcode })));
+
+    // Buscar produto - comparar como string
+    const product = allProducts.find(p => String(p.barcode).trim() === normalizedBarcode);
+
+    if (!product) {
+        showMessage('Produto não encontrado com código: ' + normalizedBarcode, 'error');
         updateScannerStatus('Produto não encontrado!', 'error');
+
+        // Log para debug
+        console.error('Produto não encontrado. Códigos disponíveis:', allProducts.map(p => p.barcode));
         return;
     }
 
@@ -869,6 +1026,14 @@ window.reprintReceipt = async function (saleId) {
         console.error('Error reprinting receipt:', error);
         showMessage('Erro ao reimprimir cupom', 'error');
     }
+}
+
+// Formatar valor para moeda
+function formatCurrency(value) {
+    return new Intl.NumberFormat('pt-BR', {
+        style: 'currency',
+        currency: 'BRL'
+    }).format(value || 0);
 }
 
 // Inicializar quando a página carregar

@@ -35,6 +35,15 @@ async function openReportsWindow() {
     }
 }
 
+async function openAboutWindow() {
+    try {
+        await window.electronAPI.openAboutWindow()
+    } catch (error) {
+        console.error('Error opening about window:', error)
+        alert('Erro ao abrir janela sobre')
+    }
+}
+
 // Initialize dashboard
 document.addEventListener('DOMContentLoaded', () => {
     console.log('Dashboard loaded successfully')
@@ -62,6 +71,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     break
                 case 'reports':
                     openReportsWindow()
+                    break
+                case 'about':
+                    openAboutWindow()
                     break
             }
         })

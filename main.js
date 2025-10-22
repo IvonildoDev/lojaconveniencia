@@ -263,6 +263,10 @@ ipcMain.handle('open-reports-window', () => {
     createReportsWindow()
 })
 
+ipcMain.handle('open-about-window', () => {
+    createAboutWindow()
+})
+
 ipcMain.handle('open-external', async (event, url) => {
     const { shell } = require('electron')
     await shell.openExternal(url)
@@ -468,25 +472,31 @@ const reportOperations = {
 
 const createWindow = () => {
     const win = new BrowserWindow({
-        width: 800,
-        height: 800,
+        width: 1400,
+        height: 900,
         webPreferences: {
             preload: path.join(__dirname, 'preloader.js')
-        }
+        },
+        show: false
     })
 
-    // Esconder o menu padrão
-    Menu.setApplicationMenu(null)
+    // Maximizar a janela
+    win.maximize()
 
     win.loadFile('index.html')
+
+    win.once('ready-to-show', () => {
+        win.show()
+    })
+
     return win
 }
 
 // Function to create customers window
 const createCustomersWindow = () => {
     const customersWin = new BrowserWindow({
-        width: 1000,
-        height: 700,
+        width: 1400,
+        height: 900,
         title: 'Cadastro de Clientes - Mercearia Digital',
         webPreferences: {
             preload: path.join(__dirname, 'preloader.js')
@@ -494,6 +504,7 @@ const createCustomersWindow = () => {
         show: false
     })
 
+    customersWin.maximize()
     customersWin.loadFile('customers.html')
 
     customersWin.once('ready-to-show', () => {
@@ -506,8 +517,8 @@ const createCustomersWindow = () => {
 // Function to create products window
 const createProductsWindow = () => {
     const productsWin = new BrowserWindow({
-        width: 1000,
-        height: 700,
+        width: 1400,
+        height: 900,
         title: 'Cadastro de Produtos - Mercearia Digital',
         webPreferences: {
             preload: path.join(__dirname, 'preloader.js')
@@ -515,6 +526,7 @@ const createProductsWindow = () => {
         show: false
     })
 
+    productsWin.maximize()
     productsWin.loadFile('products.html')
 
     productsWin.once('ready-to-show', () => {
@@ -527,8 +539,8 @@ const createProductsWindow = () => {
 // Function to create sales window
 const createSalesWindow = () => {
     const salesWin = new BrowserWindow({
-        width: 1200,
-        height: 800,
+        width: 1400,
+        height: 900,
         title: 'Sistema de Vendas - Mercearia Digital',
         webPreferences: {
             preload: path.join(__dirname, 'preloader.js')
@@ -536,6 +548,7 @@ const createSalesWindow = () => {
         show: false
     })
 
+    salesWin.maximize()
     salesWin.loadFile('sales.html')
 
     salesWin.once('ready-to-show', () => {
@@ -557,6 +570,7 @@ const createReportsWindow = () => {
         show: false
     })
 
+    reportsWin.maximize()
     reportsWin.loadFile('reports.html')
 
     reportsWin.once('ready-to-show', () => {
@@ -564,6 +578,29 @@ const createReportsWindow = () => {
     })
 
     return reportsWin
+}
+
+const createAboutWindow = () => {
+    const aboutWin = new BrowserWindow({
+        width: 1400,
+        height: 900,
+        title: 'Sobre - Lojas de Conveniência',
+        webPreferences: {
+            preload: path.join(__dirname, 'preloader.js'),
+            nodeIntegration: true,
+            contextIsolation: false
+        },
+        show: false
+    })
+
+    aboutWin.maximize()
+    aboutWin.loadFile('about.html')
+
+    aboutWin.once('ready-to-show', () => {
+        aboutWin.show()
+    })
+
+    return aboutWin
 }
 
 app.whenReady().then(() => {

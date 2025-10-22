@@ -243,14 +243,21 @@ async function loadTopSellingProducts() {
         const sales = await window.electronAPI.getSales();
         const products = await window.electronAPI.getProducts();
 
+        console.log('=== PRODUTOS MAIS VENDIDOS ===');
+        console.log('Período selecionado:', period);
+        console.log('Total de vendas no banco:', sales.length);
+        console.log('Total de produtos cadastrados:', products.length);
+
         // Filtrar vendas por período
         let filteredSales = filterSalesByPeriod(sales, period);
+        console.log('Vendas filtradas por período:', filteredSales.length);
 
         // Agrupar vendas por produto
         const productSales = {};
 
         for (const sale of filteredSales) {
             const items = await window.electronAPI.getSaleItems(sale.id);
+            console.log(`Venda #${sale.id} tem ${items.length} itens:`, items);
 
             items.forEach(item => {
                 if (!productSales[item.product_id]) {
@@ -266,6 +273,10 @@ async function loadTopSellingProducts() {
             });
         }
 
+        console.log('Produtos agrupados:', productSales);
+
+        console.log('Produtos agrupados:', productSales);
+
         // Converter para array e ordenar
         const topProducts = Object.entries(productSales)
             .map(([productId, data]) => {
@@ -279,6 +290,8 @@ async function loadTopSellingProducts() {
             })
             .sort((a, b) => b.quantity - a.quantity)
             .slice(0, 10);
+
+        console.log('Top 10 produtos:', topProducts);
 
         // Preencher tabela
         const tbody = document.querySelector('#topSellingTable tbody');
@@ -368,18 +381,24 @@ async function loadSalesPeriodReport() {
         const startDate = document.getElementById('salesPeriodStart').value;
         const endDate = document.getElementById('salesPeriodEnd').value;
 
+        console.log('Carregando relatório de vendas - Período:', startDate, 'até', endDate);
+
         if (!startDate || !endDate) {
             console.warn('Datas não definidas, usando padrão');
             return;
         }
 
         const sales = await window.electronAPI.getSales();
+        console.log('Total de vendas no banco:', sales.length);
+        console.log('Primeiras vendas:', sales.slice(0, 3));
 
         // Filtrar vendas por período
         const filteredSales = sales.filter(sale => {
-            if (!sale.created_at) return false;
+            // Usar 'date' ao invés de 'created_at'
+            const dateField = sale.date || sale.created_at;
+            if (!dateField) return false;
             try {
-                const saleDate = new Date(sale.created_at);
+                const saleDate = new Date(dateField);
                 if (isNaN(saleDate.getTime())) return false;
                 const saleDateStr = saleDate.toISOString().split('T')[0];
                 return saleDateStr >= startDate && saleDateStr <= endDate;
@@ -388,6 +407,8 @@ async function loadSalesPeriodReport() {
                 return false;
             }
         });
+
+        console.log('Vendas filtradas no período:', filteredSales.length);
 
         // Calcular estatísticas
         const totalRevenue = filteredSales.reduce((sum, s) => sum + s.total, 0);
@@ -442,9 +463,11 @@ function createSalesByDayChart(sales, startDate, endDate) {
 
     // Contar vendas por dia
     sales.forEach(sale => {
-        if (!sale.created_at) return;
+        // Usar 'date' ao invés de 'created_at'
+        const dateField = sale.date || sale.created_at;
+        if (!dateField) return;
         try {
-            const saleDate = new Date(sale.created_at);
+            const saleDate = new Date(dateField);
             if (isNaN(saleDate.getTime())) return;
             const dateKey = saleDate.toISOString().split('T')[0];
             if (salesByDay.hasOwnProperty(dateKey)) {
@@ -724,95 +747,387 @@ function printSalesPeriodPDF() {
     showMessage('PDF gerado com sucesso!', 'success');
 }
 
-function printAllReportsPDF() {
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF();
-    let currentY = 20;
+async function printAllReportsPDF() {
+    try {
+        showMessage('Gerando relatório completo... Aguarde.', 'info');
 
-    // Página 1 - Relatório de Estoque
-    doc.setFontSize(18);
-    doc.text('Relatórios Gerenciais Completos', 14, currentY);
-    currentY += 10;
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        let currentY = 20;
 
-    doc.setFontSize(12);
-    doc.text(`Data: ${new Date().toLocaleDateString('pt-BR')}`, 14, currentY);
-    currentY += 15;
+        // ============ PÁGINA 1 - CAPA ============
+        doc.setFontSize(22);
+        doc.setFont(undefined, 'bold');
+        doc.text('RELATÓRIOS GERENCIAIS COMPLETOS', 105, currentY, { align: 'center' });
+        currentY += 15;
 
-    doc.setFontSize(14);
-    doc.text('1. Relatório de Estoque', 14, currentY);
-    currentY += 8;
+        doc.setFontSize(14);
+        doc.setFont(undefined, 'normal');
+        doc.text('Lojas de Conveniência', 105, currentY, { align: 'center' });
+        currentY += 10;
 
-    const stockStats = [
-        ['Total de Produtos', document.getElementById('totalProducts').textContent],
-        ['Itens em Estoque', document.getElementById('totalStockItems').textContent],
-        ['Valor Total', document.getElementById('totalStockValue').textContent],
-        ['Estoque Baixo', document.getElementById('lowStockCount').textContent]
-    ];
+        doc.setFontSize(12);
+        doc.text(`Data: ${new Date().toLocaleString('pt-BR')}`, 105, currentY, { align: 'center' });
+        currentY += 40;
 
-    doc.autoTable({
-        startY: currentY,
-        head: [['Indicador', 'Valor']],
-        body: stockStats,
-        theme: 'grid',
-        headStyles: { fillColor: [41, 128, 185] },
-        margin: { left: 14 }
-    });
+        // Resumo geral
+        doc.setFontSize(16);
+        doc.setFont(undefined, 'bold');
+        doc.text('RESUMO EXECUTIVO', 14, currentY);
+        currentY += 10;
+        doc.setFont(undefined, 'normal');
 
-    // Nova página para vendas
-    doc.addPage();
-    currentY = 20;
+        const resumoData = [
+            ['Total de Produtos', document.getElementById('totalProducts')?.textContent || '0'],
+            ['Itens em Estoque', document.getElementById('totalStockItems')?.textContent || '0'],
+            ['Valor do Estoque', document.getElementById('totalStockValue')?.textContent || 'R$ 0,00'],
+            ['Produtos em Falta', document.getElementById('lowStockCount')?.textContent || '0'],
+            ['Receita Total', document.getElementById('totalRevenue')?.textContent || 'R$ 0,00'],
+            ['Total de Vendas', document.getElementById('totalSalesCount')?.textContent || '0'],
+            ['Ticket Médio', document.getElementById('averageTicket')?.textContent || 'R$ 0,00'],
+            ['Itens Vendidos', document.getElementById('totalItemsSold')?.textContent || '0']
+        ];
 
-    doc.setFontSize(14);
-    doc.text('2. Relatório de Vendas', 14, currentY);
-    currentY += 8;
+        doc.autoTable({
+            startY: currentY,
+            head: [['Indicador', 'Valor']],
+            body: resumoData,
+            theme: 'grid',
+            headStyles: { fillColor: [102, 126, 234], fontSize: 11, fontStyle: 'bold' },
+            styles: { fontSize: 10 },
+            margin: { left: 14, right: 14 }
+        });
 
-    const salesStats = [
-        ['Receita Total', document.getElementById('totalRevenue').textContent],
-        ['Total de Vendas', document.getElementById('totalSalesCount').textContent],
-        ['Ticket Médio', document.getElementById('averageTicket').textContent],
-        ['Itens Vendidos', document.getElementById('totalItemsSold').textContent]
-    ];
+        // ============ PÁGINA 2 - RELATÓRIO DE ESTOQUE ============
+        doc.addPage();
+        currentY = 20;
 
-    doc.autoTable({
-        startY: currentY,
-        head: [['Indicador', 'Valor']],
-        body: salesStats,
-        theme: 'grid',
-        headStyles: { fillColor: [52, 152, 219] },
-        margin: { left: 14 }
-    });
+        doc.setFontSize(16);
+        doc.setFont(undefined, 'bold');
+        doc.text('1. RELATÓRIO DE ESTOQUE DETALHADO', 14, currentY);
+        currentY += 10;
+        doc.setFont(undefined, 'normal');
 
-    doc.save('relatorios_completos.pdf');
-    showMessage('PDF com todos os relatórios gerado com sucesso!', 'success');
+        // Buscar dados do estoque
+        const products = await window.electronAPI.getProducts();
+
+        const stockTableData = products.map(p => [
+            p.id,
+            p.name,
+            p.category || 'Geral',
+            p.stock,
+            formatCurrency(p.price),
+            formatCurrency(p.stock * p.price),
+            p.expiry_date ? new Date(p.expiry_date).toLocaleDateString('pt-BR') : '-'
+        ]);
+
+        doc.autoTable({
+            startY: currentY,
+            head: [['ID', 'Produto', 'Categoria', 'Qtd', 'Preço', 'Valor Total', 'Validade']],
+            body: stockTableData,
+            theme: 'striped',
+            headStyles: { fillColor: [102, 126, 234], fontSize: 9, fontStyle: 'bold' },
+            styles: { fontSize: 8 },
+            margin: { left: 14, right: 14 },
+            columnStyles: {
+                0: { cellWidth: 15 },
+                1: { cellWidth: 45 },
+                2: { cellWidth: 30 },
+                3: { cellWidth: 20 },
+                4: { cellWidth: 25 },
+                5: { cellWidth: 25 },
+                6: { cellWidth: 25 }
+            }
+        });
+
+        // ============ PÁGINA 3 - PRODUTOS VENCENDO ============
+        doc.addPage();
+        currentY = 20;
+
+        doc.setFontSize(16);
+        doc.setFont(undefined, 'bold');
+        doc.text('2. PRODUTOS VENCENDO (PRÓXIMOS 30 DIAS)', 14, currentY);
+        currentY += 10;
+        doc.setFont(undefined, 'normal');
+
+        const expiringProducts = products.filter(p => {
+            if (!p.expiry_date) return false;
+            const expiryDate = new Date(p.expiry_date);
+            const daysUntilExpiry = Math.ceil((expiryDate - new Date()) / (1000 * 60 * 60 * 24));
+            return daysUntilExpiry >= 0 && daysUntilExpiry <= 30;
+        });
+
+        if (expiringProducts.length > 0) {
+            const expiringTableData = expiringProducts.map(p => {
+                const expiryDate = new Date(p.expiry_date);
+                const daysUntilExpiry = Math.ceil((expiryDate - new Date()) / (1000 * 60 * 60 * 24));
+                return [
+                    p.name,
+                    p.stock,
+                    expiryDate.toLocaleDateString('pt-BR'),
+                    `${daysUntilExpiry} dias`,
+                    daysUntilExpiry < 7 ? '🔴 Urgente' : daysUntilExpiry < 15 ? '⚠️ Atenção' : '✅ Normal'
+                ];
+            });
+
+            doc.autoTable({
+                startY: currentY,
+                head: [['Produto', 'Estoque', 'Validade', 'Dias Restantes', 'Status']],
+                body: expiringTableData,
+                theme: 'grid',
+                headStyles: { fillColor: [231, 76, 60], fontSize: 10, fontStyle: 'bold' },
+                styles: { fontSize: 9 },
+                margin: { left: 14, right: 14 }
+            });
+        } else {
+            doc.setFontSize(11);
+            doc.text('Nenhum produto vencendo nos próximos 30 dias.', 14, currentY);
+        }
+
+        // ============ PÁGINA 4 - PRODUTOS MAIS VENDIDOS ============
+        doc.addPage();
+        currentY = 20;
+
+        doc.setFontSize(16);
+        doc.setFont(undefined, 'bold');
+        doc.text('3. TOP 10 PRODUTOS MAIS VENDIDOS', 14, currentY);
+        currentY += 10;
+        doc.setFont(undefined, 'normal');
+
+        // Buscar dados de vendas
+        const sales = await window.electronAPI.getSales();
+        const productSales = {};
+
+        for (const sale of sales) {
+            const items = await window.electronAPI.getSaleItems(sale.id);
+            items.forEach(item => {
+                if (!productSales[item.product_id]) {
+                    productSales[item.product_id] = {
+                        quantity: 0,
+                        revenue: 0,
+                        salesCount: 0
+                    };
+                }
+                productSales[item.product_id].quantity += item.quantity;
+                productSales[item.product_id].revenue += item.quantity * item.price;
+                productSales[item.product_id].salesCount++;
+            });
+        }
+
+        const topProducts = Object.entries(productSales)
+            .map(([productId, data]) => {
+                const product = products.find(p => p.id == productId);
+                return {
+                    name: product ? product.name : 'Produto não encontrado',
+                    ...data,
+                    avgTicket: data.revenue / data.salesCount
+                };
+            })
+            .sort((a, b) => b.quantity - a.quantity)
+            .slice(0, 10);
+
+        if (topProducts.length > 0) {
+            const topProductsTableData = topProducts.map((p, i) => [
+                `${i + 1}º`,
+                p.name,
+                p.quantity,
+                formatCurrency(p.revenue),
+                p.salesCount,
+                formatCurrency(p.avgTicket)
+            ]);
+
+            doc.autoTable({
+                startY: currentY,
+                head: [['Pos.', 'Produto', 'Qtd Vendida', 'Receita', 'Nº Vendas', 'Ticket Médio']],
+                body: topProductsTableData,
+                theme: 'striped',
+                headStyles: { fillColor: [46, 204, 113], fontSize: 10, fontStyle: 'bold' },
+                styles: { fontSize: 9 },
+                margin: { left: 14, right: 14 }
+            });
+        } else {
+            doc.setFontSize(11);
+            doc.text('Nenhuma venda registrada no período.', 14, currentY);
+        }
+
+        // ============ PÁGINA 5 - VENDAS POR PERÍODO ============
+        doc.addPage();
+        currentY = 20;
+
+        doc.setFontSize(16);
+        doc.setFont(undefined, 'bold');
+        doc.text('4. ANÁLISE DE VENDAS POR PERÍODO', 14, currentY);
+        currentY += 10;
+        doc.setFont(undefined, 'normal');
+
+        // Agrupar vendas por dia
+        const salesByDay = {};
+        const salesByPayment = {};
+
+        sales.forEach(sale => {
+            const dateField = sale.date || sale.created_at;
+            if (dateField) {
+                try {
+                    const saleDate = new Date(dateField).toISOString().split('T')[0];
+                    if (!salesByDay[saleDate]) salesByDay[saleDate] = 0;
+                    salesByDay[saleDate] += sale.total;
+
+                    const payment = sale.payment_method || 'Não informado';
+                    if (!salesByPayment[payment]) salesByPayment[payment] = 0;
+                    salesByPayment[payment] += sale.total;
+                } catch (error) {
+                    console.error('Erro ao processar venda:', error);
+                }
+            }
+        });
+
+        // Vendas por dia
+        doc.setFontSize(12);
+        doc.setFont(undefined, 'bold');
+        doc.text('Vendas por Dia:', 14, currentY);
+        currentY += 8;
+        doc.setFont(undefined, 'normal');
+
+        const salesByDayData = Object.entries(salesByDay)
+            .sort((a, b) => b[0].localeCompare(a[0]))
+            .slice(0, 15)
+            .map(([date, total]) => [
+                new Date(date).toLocaleDateString('pt-BR'),
+                formatCurrency(total)
+            ]);
+
+        if (salesByDayData.length > 0) {
+            doc.autoTable({
+                startY: currentY,
+                head: [['Data', 'Valor Total']],
+                body: salesByDayData,
+                theme: 'grid',
+                headStyles: { fillColor: [52, 152, 219], fontSize: 10, fontStyle: 'bold' },
+                styles: { fontSize: 9 },
+                margin: { left: 14, right: 14 },
+                columnStyles: {
+                    0: { cellWidth: 50 },
+                    1: { cellWidth: 'auto' }
+                }
+            });
+
+            currentY = doc.lastAutoTable.finalY + 15;
+        }
+
+        // Vendas por forma de pagamento
+        doc.setFontSize(12);
+        doc.setFont(undefined, 'bold');
+        doc.text('Vendas por Forma de Pagamento:', 14, currentY);
+        currentY += 8;
+        doc.setFont(undefined, 'normal');
+
+        const paymentData = Object.entries(salesByPayment).map(([method, total]) => [
+            method.charAt(0).toUpperCase() + method.slice(1),
+            formatCurrency(total),
+            ((total / sales.reduce((sum, s) => sum + s.total, 0)) * 100).toFixed(1) + '%'
+        ]);
+
+        doc.autoTable({
+            startY: currentY,
+            head: [['Forma de Pagamento', 'Total', 'Percentual']],
+            body: paymentData,
+            theme: 'grid',
+            headStyles: { fillColor: [155, 89, 182], fontSize: 10, fontStyle: 'bold' },
+            styles: { fontSize: 9 },
+            margin: { left: 14, right: 14 }
+        });
+
+        // Rodapé em todas as páginas
+        const pageCount = doc.internal.getNumberOfPages();
+        for (let i = 1; i <= pageCount; i++) {
+            doc.setPage(i);
+            doc.setFontSize(8);
+            doc.setTextColor(150);
+            doc.text(
+                `Página ${i} de ${pageCount} - Gerado em ${new Date().toLocaleString('pt-BR')}`,
+                105,
+                285,
+                { align: 'center' }
+            );
+        }
+
+        doc.save(`Relatorio_Completo_${new Date().toLocaleDateString('pt-BR').replace(/\//g, '-')}.pdf`);
+        showMessage('✅ Relatório completo gerado com sucesso!', 'success');
+
+    } catch (error) {
+        console.error('Erro ao gerar relatório completo:', error);
+        showMessage('Erro ao gerar relatório completo', 'error');
+    }
 }
 
 // ============ FUNÇÕES AUXILIARES ============
 function filterSalesByPeriod(sales, period) {
+    console.log('Filtrando vendas por período:', period);
+
     const now = new Date();
     let startDate;
 
     switch (period) {
+        case 'all':
+            console.log('Retornando todas as vendas');
+            return sales;
+
         case 'today':
             startDate = new Date(now.setHours(0, 0, 0, 0));
+            console.log('Filtrando vendas de hoje:', startDate);
             break;
+
         case 'week':
             startDate = new Date(now.setDate(now.getDate() - 7));
+            console.log('Filtrando vendas dos últimos 7 dias:', startDate);
             break;
+
         case 'month':
             startDate = new Date(now.setMonth(now.getMonth() - 1));
+            console.log('Filtrando vendas do último mês:', startDate);
             break;
+
         case 'custom':
             const start = document.getElementById('startDate').value;
             const end = document.getElementById('endDate').value;
+            console.log('Filtrando vendas personalizadas:', start, 'até', end);
+
+            if (!start || !end) {
+                console.warn('Datas customizadas não definidas');
+                return sales;
+            }
+
             return sales.filter(sale => {
-                const saleDate = new Date(sale.created_at).toISOString().split('T')[0];
-                return saleDate >= start && saleDate <= end;
+                const dateField = sale.date || sale.created_at;
+                if (!dateField) return false;
+                try {
+                    const saleDate = new Date(dateField).toISOString().split('T')[0];
+                    return saleDate >= start && saleDate <= end;
+                } catch (error) {
+                    console.error('Erro ao processar data:', error);
+                    return false;
+                }
             });
+
         default:
+            console.log('Período não reconhecido, retornando todas as vendas');
             return sales;
     }
 
-    return sales.filter(sale => new Date(sale.created_at) >= startDate);
+    // Filtro por data de início
+    const filtered = sales.filter(sale => {
+        const dateField = sale.date || sale.created_at;
+        if (!dateField) return false;
+        try {
+            return new Date(dateField) >= startDate;
+        } catch (error) {
+            console.error('Erro ao processar data:', error);
+            return false;
+        }
+    });
+
+    console.log('Vendas após filtro:', filtered.length);
+    return filtered;
 }
 
 function formatCurrency(value) {
